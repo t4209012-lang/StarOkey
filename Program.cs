@@ -1,4 +1,7 @@
 using StarOkey.Hubs;
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapFallbackToFile("index.html");
 
 var builder = WebApplication.CreateBuilder(args);
 
