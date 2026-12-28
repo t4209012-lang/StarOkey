@@ -1,0 +1,237 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Okey Online</title>
+    <link rel="stylesheet" href="css/style.css?v=10">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+</head>
+<body>
+
+    <div id="mainAppScreen" class="screen active">
+        <header class="topbar">
+            <div class="brand-group">
+                <span class="brand-logo small" id="headerBrandLogo" title="انقر مطولاً أو Ctrl+Shift+A">Star Okey</span>
+                <button type="button" class="user-pill admin-trigger" id="userNameAdminBtn" title="اضغط على الاسم لفتح Admin">
+                    @<strong id="displayUserName">لاعب</strong>
+                </button>
+            </div>
+
+            <nav class="tabs">
+                <button type="button" class="tab-btn active" data-tab="friendsTab">الأصدقاء</button>
+                <button type="button" class="tab-btn" data-tab="setupTab">تخصيص اللعبة</button>
+                <button type="button" class="tab-btn" data-tab="gameTab">اللعبة</button>
+                <button type="button" class="tab-btn" data-tab="settingsTab">الإعدادات</button>
+            </nav>
+
+            <span id="connStatus" class="conn-pill">محلي</span>
+        </header>
+
+        <!-- 1. الأصدقاء + الدعوات + الرسائل -->
+        <section id="friendsTab" class="tab-panel active">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-head">
+                        <h2>الأصدقاء</h2>
+                        <button type="button" id="openAddFriendBtn" class="btn btn-gold btn-sm">إضافة</button>
+                    </div>
+
+                    <div id="addFriendBox" class="inline-field hidden">
+                        <input type="text" id="addFriendInput" placeholder="اكتب اسم اللاعب...">
+                        <button type="button" id="confirmAddFriendBtn" class="btn btn-emerald btn-sm">بحث</button>
+                    </div>
+                    <p id="friendFeedback" class="feedback"></p>
+
+                    <div id="friendsList" class="friends-list"></div>
+
+                    <h3 class="section-title">الدعوات</h3>
+                    <div id="invitesList" class="invites-list"></div>
+                </div>
+
+                <div class="card chat-card">
+                    <h2>رسائل الأصدقاء</h2>
+                    <div id="chatMessages" class="chat-messages"></div>
+                    <div class="inline-field">
+                        <input type="text" id="chatInput" placeholder="اكتب رسالة...">
+                        <button type="button" id="sendChatBtn" class="btn btn-gold btn-sm">إرسال</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. تخصيص اللعبة -->
+        <section id="setupTab" class="tab-panel">
+            <div class="card setup-card">
+                <h2>تخصيص اللعبة</h2>
+                <p class="subtitle start">اختر عدد اللاعبين أولاً، ثم حدّد أسماءهم واترك الباقي «بدون لاعب» — تبدأ اللعبة فوراً</p>
+
+                <div class="field">
+                    <label for="playerCountSelect">عدد اللاعبين</label>
+                    <select id="playerCountSelect" class="select-input">
+                        <option value="2">لاعبان (2)</option>
+                        <option value="3">3 لاعبين</option>
+                        <option value="4" selected>4 لاعبين</option>
+                    </select>
+                </div>
+
+                <div class="seats-grid">
+                    <div class="seat-box" id="seat1Box">
+                        <label>اللاعب الأول</label>
+                        <input type="text" id="seat1Input" readonly>
+                    </div>
+                    <div class="seat-box" id="seat2Box">
+                        <label for="seat2Select">اللاعب الثاني</label>
+                        <select id="seat2Select" class="select-input"></select>
+                    </div>
+                    <div class="seat-box" id="seat3Box">
+                        <label for="seat3Select">اللاعب الثالث</label>
+                        <select id="seat3Select" class="select-input"></select>
+                    </div>
+                    <div class="seat-box" id="seat4Box">
+                        <label for="seat4Select">اللاعب الرابع</label>
+                        <select id="seat4Select" class="select-input"></select>
+                    </div>
+                </div>
+
+                <label class="toggle-row">
+                    <input type="checkbox" id="soundToggle" checked>
+                    <span>تفعيل الصوت الخشبي</span>
+                </label>
+
+                <div class="actions-row">
+                    <button type="button" id="inviteAndContinueBtn" class="btn btn-gold">إرسال دعوة وبدء فوراً</button>
+                    <button type="button" id="enterTableBtn" class="btn btn-emerald">دخول اللعبة</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. اللعبة -->
+        <section id="gameTab" class="tab-panel">
+            <div class="hud-bar">
+                <div id="turnStatus" class="status-pill">اختر 14 حجراً مقلوباً</div>
+                <div id="playersStrip" class="players-strip"></div>
+            </div>
+
+            <div id="tableStage" class="table-stage">
+                <div class="board-row">
+                    <div id="drawPile" class="pile-card" title="اسحب من الأحجار المتبعثرة (في دورك فقط)">
+                        <div class="tile-back"></div>
+                        <span id="deckCount" class="badge">0</span>
+                        <small>من قدام</small>
+                    </div>
+
+                    <div class="pile-card">
+                        <div id="indicatorTile" class="pile-slot"></div>
+                        <small>المؤشر</small>
+                    </div>
+
+                    <div id="discardPile" class="pile-card" title="الحجر العلوي فقط قابل للأخذ">
+                        <div id="lastDiscardedTile" class="pile-slot"></div>
+                        <small id="discardLabel">الرمي</small>
+                    </div>
+                </div>
+
+                <section id="draftPoolSection" class="scatter-box hidden">
+                    <div class="scatter-head">
+                        <span id="draftCounter">اختر أحجارك المقلوبة (0 / 14)</span>
+                    </div>
+                    <div id="scatteredPool" class="scattered-pool"></div>
+                </section>
+
+                <section class="rack-wrap">
+                    <div class="rack-head">
+                        <span id="myDisplayName" class="user-pill">أنت (20)</span>
+                        <div class="inline-field">
+                            <button type="button" id="grabJokerFloorBtn" class="btn btn-ghost btn-sm hidden">اسحب الجوكر من الأرض</button>
+                            <button type="button" id="autoArrangeWinBtn" class="btn btn-gold btn-sm">رتّب لي عشان أفوز</button>
+                            <button type="button" id="finishRoundBtn" class="btn btn-emerald btn-sm">إنهاء الجولة (Okey!)</button>
+                        </div>
+                    </div>
+                    <p id="roundValidationMsg" class="feedback"></p>
+                    <div class="wooden-rack">
+                        <div id="rackRow0" class="rack-row"></div>
+                        <div id="rackRow1" class="rack-row"></div>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <!-- 4. الإعدادات -->
+        <section id="settingsTab" class="tab-panel">
+            <div class="card setup-card">
+                <h2>الإعدادات</h2>
+                <p class="subtitle start">عدّل اسمك واربط بريدك الإلكتروني حتى لا يضيع حسابك</p>
+
+                <div class="field">
+                    <label for="settingsUsername">اسم اللاعب</label>
+                    <input type="text" id="settingsUsername" placeholder="مثال: طلال">
+                </div>
+
+                <div class="field">
+                    <label for="settingsEmail">البريد الإلكتروني المرتبط بالحساب</label>
+                    <input type="email" id="settingsEmail" placeholder="name@example.com">
+                </div>
+
+                <label class="toggle-row">
+                    <input type="checkbox" id="settingsSoundToggle" checked>
+                    <span>تفعيل الصوت الخشبي</span>
+                </label>
+
+                <p id="settingsFeedback" class="feedback"></p>
+
+                <div class="actions-row">
+                    <button type="button" id="saveSettingsBtn" class="btn btn-gold">حفظ الإعدادات</button>
+                    <button type="button" id="resetProfileBtn" class="btn btn-ghost">إعادة تعيين البيانات المحلية</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- نافذة Admin المخفية -->
+    <div id="adminAuthModal" class="modal hidden">
+        <div class="card modal-card">
+            <h2>Admin</h2>
+            <input type="password" id="adminCodeInput" placeholder="اكتب الرقم السري">
+            <div class="actions-row">
+                <button type="button" id="adminSubmitBtn" class="btn btn-gold btn-sm">دخول</button>
+                <button type="button" id="adminCancelBtn" class="btn btn-ghost btn-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="adminPanelModal" class="modal hidden">
+        <div class="card modal-card">
+            <h2>لوحة Admin</h2>
+            <div class="stack">
+                <button type="button" id="adminAnnounceBtn" class="btn btn-gold btn-sm">1. Announce</button>
+                <button type="button" id="adminTwoJokersBtn" class="btn btn-emerald btn-sm">2. الجوكر (2 صح)</button>
+                <button type="button" id="adminReshuffleBtn" class="btn btn-ghost btn-sm">إعادة تبعثر تلقائية</button>
+                <button type="button" id="adminGive15Btn" class="btn btn-ghost btn-sm">إعطائي الحجر الـ 15</button>
+                <button type="button" id="adminCloseBtn" class="btn btn-ghost btn-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الفائز وطاولته المكشوفة -->
+    <div id="resultModal" class="modal hidden">
+        <div class="card modal-card result-modal-card">
+            <div class="winner-banner">
+                <span class="winner-label">الفائز :</span>
+                <strong id="resultWinnerName">لاعب</strong>
+            </div>
+            <h2 id="resultTitle">انتهت الجولة</h2>
+            <p id="resultMessage"></p>
+
+            <div class="winner-board">
+                <div class="winner-board-head">طاولة الفائز المكشوفة</div>
+                <div id="winnerTilesBoard" class="winner-tiles-grid"></div>
+            </div>
+
+            <button type="button" id="resultBackBtn" class="btn btn-gold btn-sm">العودة للأصدقاء</button>
+        </div>
+    </div>
+
+    <script src="js/game.js?v=10"></script>
+</body>
+</html>
